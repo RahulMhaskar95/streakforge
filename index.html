@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Streakforge: project progress and commit streaks</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen">
+  <header class="border-b border-slate-800">
+    <div class="max-w-6xl mx-auto p-4 flex flex-wrap items-center gap-2">
+      <h1 class="font-display text-2xl font-extrabold mr-auto">Streakforge</h1>
+      <button class="btn primary" data-a="add">Add project</button>
+      <button class="btn" data-a="syncAll">Sync All Repos</button>
+      <button class="btn" data-a="export">Export Data (JSON)</button>
+      <button class="btn" data-a="import">Import Data (JSON)</button>
+      <button class="btn" data-a="drawer" id="drawerBtn" aria-expanded="false">API Keys &amp; Settings</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <form id="settings" class="max-w-6xl mx-auto px-4 pb-4 grid gap-3 md:grid-cols-2" hidden>
+      <label>OpenAI API key (needed for AI reviews)<input class="field" type="password" name="openai_api_key" autocomplete="off"></label>
+      <label>GitHub token (optional, 5,000 requests/hour)<input class="field" type="password" name="github_pat" autocomplete="off"></label>
+      <label class="flex gap-2 items-center"><input type="checkbox" id="show"> Show keys</label>
+      <button class="btn primary justify-self-end">Save keys</button>
+      <p class="md:col-span-2 text-sm text-slate-400">Keys stay in this browser’s localStorage and are sent only to OpenAI and GitHub. Use limited, revocable keys. Exports leave them out.</p>
+    </form>
+  </header>
+
+  <main id="app" class="max-w-6xl mx-auto p-4 grid gap-6"></main>
+
+  <dialog id="modal" class="bg-slate-900 text-slate-200 rounded-xl border border-slate-700 p-5 w-[min(34rem,94vw)]">
+    <form id="projectForm" class="grid gap-3">
+      <h2 id="modalTitle" class="font-display text-xl"></h2>
+      <input type="hidden" name="id">
+      <label>Project Name<input class="field" name="name" required></label>
+      <label>Description<textarea class="field" name="description" rows="2"></textarea></label>
+      <label>Tech Stack (comma-separated)<input class="field" name="stack"></label>
+      <label>Target Goal / Milestone<input class="field" name="goal"></label>
+      <label>GitHub Repo URL<input class="field" name="url" required placeholder="https://github.com/owner/repo"></label>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn" data-a="close">Cancel</button>
+        <button class="btn primary">Save project</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="fixed bottom-4 right-4 grid gap-2 z-50 max-w-sm" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

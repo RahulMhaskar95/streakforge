@@ -1,0 +1,18 @@
+:root { color-scheme: dark; }
+[hidden] { display: none !important; }
+.font-display { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
+.btn { border: 1px solid #334155; border-radius: 8px; padding: .4rem .75rem; font-size: .875rem; }
+.btn:hover { background: #1e293b; }
+.btn:disabled { opacity: .5; cursor: wait; }
+.primary, .primary:hover { background: #ff8a3d; border-color: #ff8a3d; color: #1c0d02; font-weight: 600; }
+.field { display: block; width: 100%; margin-top: .25rem; background: #020617; border: 1px solid #334155; border-radius: 8px; padding: .5rem .6rem; }
+:focus-visible { outline: 2px solid #ff8a3d; outline-offset: 2px; }
+dialog::backdrop { background: rgb(2 6 23 / .75); }
+.heat { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; }
+.day { aspect-ratio: 1; border-radius: 4px; background: #1e293b; display: grid; place-items: center; font-size: .7rem; }
+.l1 { background: #7c2d12; }
+.l2 { background: #c2410c; }
+.l3 { background: #ff8a3d; color: #1c0d02; }
+.risk { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .risk { animation: none; } }
