@@ -10,6 +10,9 @@ A browser-only dashboard for tracking daily commit streaks across GitHub project
 ## Run
 Open `index.html` in a modern browser. No build step or server.
 
+## Required Pre-requisites 
+- Proper Api Key of Ai tool for ai suggestions 
+- github repolink of your project
 ## Setup
 In **API Keys & Settings**, add:
 - OpenAI API key, for suggestions (usage is billed by OpenAI)
