@@ -22,8 +22,9 @@
     <form id="settings" class="max-w-6xl mx-auto px-4 pb-4 grid gap-3 md:grid-cols-2" hidden>
       <label>OpenAI API key (needed for AI reviews)<input class="field" type="password" name="openai_api_key" autocomplete="off"></label>
       <label>GitHub token (optional, 5,000 requests/hour)<input class="field" type="password" name="github_pat" autocomplete="off"></label>
+      <label>GitHub username (optional, filter commits)<input class="field" name="github_username" autocomplete="username"></label>
       <label class="flex gap-2 items-center"><input type="checkbox" id="show"> Show keys</label>
-      <button class="btn primary justify-self-end">Save keys</button>
+      <button class="btn primary justify-self-end">Save settings</button>
       <p class="md:col-span-2 text-sm text-slate-400">Keys stay in this browser’s localStorage and are sent only to OpenAI and GitHub. Use limited, revocable keys. Exports leave them out.</p>
     </form>
   </header>

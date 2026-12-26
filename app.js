@@ -65,9 +65,12 @@ function streakOf(days) {
 async function sync(p) {
   const meta = await gh(p, '');
   const days = {};
+  const username = setting('github_username').trim();
   let batch, oldest, page = 1;
   do {
-    batch = await gh(p, `/commits?sha=${encodeURIComponent(meta.default_branch)}&per_page=100&page=${page}`, { allow: [409] });
+    const query = new URLSearchParams({ sha: meta.default_branch, per_page: '100', page: String(page) });
+    if (username) query.set('author', username);
+    batch = await gh(p, `/commits?${query}`, { allow: [409] });
     for (const c of batch) {
       oldest = dayKey(new Date(c.commit.committer.date));
       days[oldest] = (days[oldest] || 0) + 1;
@@ -76,7 +79,7 @@ async function sync(p) {
     // Fetch older pages only while they could change the streak or the heatmap
     var more = batch.length === 100 && (oldest >= daysAgo(13) || oldest >= daysAgo(s.count));
   } while (more && ++page <= 10);
-  p.stats = { branch: meta.default_branch, stars: meta.stargazers_count, issues: meta.open_issues_count, language: meta.language, pushedAt: meta.pushed_at, days, capped: more };
+  p.stats = { branch: meta.default_branch, author: username || null, stars: meta.stargazers_count, issues: meta.open_issues_count, language: meta.language, pushedAt: meta.pushed_at, days, capped: more };
   p.lastSyncedAt = new Date().toISOString();
 }
 
@@ -88,10 +91,12 @@ async function review(p, focus) {
   const key = setting('openai_api_key');
   if (!key) throw new Error('Add your OpenAI API key in Settings first.');
   await sync(p);
+  const recentCommitsQuery = new URLSearchParams({ sha: p.stats.branch, per_page: '5' });
+  if (p.stats.author) recentCommitsQuery.set('author', p.stats.author);
   const [readme, tree, commits] = await Promise.all([
     gh(p, '/readme', { raw: true, allow: [404] }),
     gh(p, '/contents', { allow: [404] }),
-    gh(p, `/commits?sha=${encodeURIComponent(p.stats.branch)}&per_page=5`, { allow: [409] })
+    gh(p, `/commits?${recentCommitsQuery}`, { allow: [409] })
   ]);
   const context = {
     name: p.name, description: p.description, techStack: p.stack, goal: p.goal, focus,
@@ -126,9 +131,10 @@ const bar = (label, pct) => `<div class="text-sm">${label}<div class="h-2 mt-1 r
 function banner(p) {
   if (!p.stats) return '<p class="rounded-lg p-3 bg-slate-800">Not synced yet. Press Sync.</p>';
   const { today, count } = streakOf(p.stats.days);
+  const author = p.stats.author ? ` by ${esc(p.stats.author)}` : '';
   const total = count + (p.stats.capped ? '+' : '');
-  if (today) return `<p class="rounded-lg p-3 bg-green-950 text-green-300">Streak Safe! ${today} commits pushed today. ${total}-day streak.</p>`;
-  if (count) return `<p class="risk rounded-lg p-3 bg-amber-900 text-amber-200">Streak at Risk! Push 1 commit before midnight to hit Day ${count + 1}</p>`;
+  if (today) return `<p class="rounded-lg p-3 bg-green-950 text-green-300">Streak Safe! ${today} commit${today === 1 ? '' : 's'}${author} today. ${total}-day streak.</p>`;
+  if (count) return `<p class="risk rounded-lg p-3 bg-amber-900 text-amber-200">Streak at Risk! Push 1 commit${author} before midnight to hit Day ${count + 1}</p>`;
   return '<p class="rounded-lg p-3 bg-slate-800 text-slate-400">Streak Reset — Start Day 1 Today!</p>';
 }
 
@@ -310,11 +316,18 @@ $('#projectForm').addEventListener('submit', e => {
 $('#settings').addEventListener('submit', e => {
   e.preventDefault();
   try {
-    for (const k of ['openai_api_key', 'github_pat']) localStorage.setItem(k, e.target.elements[k].value.trim());
-    toast('Keys saved.');
+    const previousUsername = setting('github_username').trim();
+    for (const k of ['openai_api_key', 'github_pat', 'github_username']) localStorage.setItem(k, e.target.elements[k].value.trim());
+    const usernameChanged = previousUsername !== setting('github_username').trim();
+    if (usernameChanged) {
+      for (const p of projects) p.stats = null;
+      save();
+      render();
+    }
+    toast(usernameChanged ? 'Settings saved. Sync repos to update streaks for this username.' : 'Settings saved.');
   } catch { toast('Browser storage is blocked, so keys were not saved.', true); }
 });
 
-for (const k of ['openai_api_key', 'github_pat']) $('#settings').elements[k].value = setting(k);
+for (const k of ['openai_api_key', 'github_pat', 'github_username']) $('#settings').elements[k].value = setting(k);
 render();
 setInterval(() => { if (!busy.size && !document.activeElement.matches('input, textarea')) render(); }, 60000); // keeps streaks right past midnight
