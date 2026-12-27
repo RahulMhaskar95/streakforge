@@ -146,6 +146,18 @@ function heatmap(days) {
   }).join('')}</div>`;
 }
 
+function weeklyActivity(days, offset) {
+  const counts = Array.from({ length: 7 }, (_, i) => Number(days[daysAgo(offset + i)]) || 0);
+  return { commits: counts.reduce((total, count) => total + count, 0), activeDays: counts.filter(Boolean).length };
+}
+
+function weeklySummary(days) {
+  const current = weeklyActivity(days, 0);
+  const previous = weeklyActivity(days, 7);
+  const format = ({ commits, activeDays }) => `${commits} commit${commits === 1 ? '' : 's'} across ${activeDays} active day${activeDays === 1 ? '' : 's'}`;
+  return `Last 7 days: ${format(current)}. Previous 7 days: ${format(previous)}.`;
+}
+
 function task(p, t) {
   const done = p.done.some(d => d.id === t.id);
   return `<li class="border-t border-slate-800 pt-3">
@@ -172,7 +184,7 @@ function card(p) {
     <div class="flex flex-wrap gap-1">${p.stack.map(x => `<span class="text-xs bg-slate-800 rounded px-2 py-1">${esc(x)}</span>`).join('')}</div>
     ${p.goal ? `<p class="text-sm">Goal: ${esc(p.goal)}</p>` : ''}
     ${banner(p)}
-    ${s ? `${heatmap(s.days)}<p class="text-sm text-slate-400">${esc(s.stars)} stars, ${esc(s.issues)} open issues and PRs, ${esc(s.language || 'no main language')}, branch ${esc(s.branch)}. Last push ${s.pushedAt ? esc(new Date(s.pushedAt).toLocaleDateString()) : 'never'}. Synced ${esc(new Date(p.lastSyncedAt).toLocaleString())}.</p>` : ''}
+    ${s ? `${heatmap(s.days)}<p class="text-sm text-slate-400">${weeklySummary(s.days)}</p><p class="text-sm text-slate-400">${esc(s.stars)} stars, ${esc(s.issues)} open issues and PRs, ${esc(s.language || 'no main language')}, branch ${esc(s.branch)}. Last push ${s.pushedAt ? esc(new Date(s.pushedAt).toLocaleDateString()) : 'never'}. Synced ${esc(new Date(p.lastSyncedAt).toLocaleString())}.</p>` : ''}
     ${ai ? `${bar(`Suggested tasks done: ${done}/${ai.tasks.length}`, ai.tasks.length ? done / ai.tasks.length * 100 : 0)}
       ${bar(`AI estimate of project completion: ${Number(ai.percent) || 0}%`, Number(ai.percent) || 0)}
       <ul class="list-disc pl-5 text-sm">${ai.health.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
