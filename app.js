@@ -6,6 +6,8 @@ const busy = new Set();
 
 /* Storage */
 let projects = [];
+let filterQuery = '';
+let filterStatus = 'all';
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
   if (Array.isArray(saved)) projects = saved;
@@ -158,6 +160,28 @@ function weeklySummary(days) {
   return `Last 7 days: ${format(current)}. Previous 7 days: ${format(previous)}.`;
 }
 
+function projectStatus(p) {
+  if (!p.stats) return 'unsynced';
+  const { today, count } = streakOf(p.stats.days);
+  return today ? 'safe' : count ? 'at-risk' : 'reset';
+}
+
+function applyFilters() {
+  const query = filterQuery.trim().toLocaleLowerCase();
+  let visible = 0;
+  document.querySelectorAll('#app article[data-id]').forEach(article => {
+    const p = projects.find(project => project.id === article.dataset.id);
+    const text = p && [p.name, p.owner, p.repo, p.description, p.goal, ...p.stack].join(' ').toLocaleLowerCase();
+    const matches = !!p && (!query || text.includes(query)) && (filterStatus === 'all' || projectStatus(p) === filterStatus);
+    article.hidden = !matches;
+    if (matches) visible++;
+  });
+  const count = $('#filterCount');
+  if (count) count.textContent = `Showing ${visible} of ${projects.length} projects`;
+  const empty = $('#filterEmpty');
+  if (empty) empty.hidden = visible !== 0;
+}
+
 function task(p, t) {
   const done = p.done.some(d => d.id === t.id);
   return `<li class="border-t border-slate-800 pt-3">
@@ -207,7 +231,23 @@ function render() {
       <div class="heat" aria-hidden="true">${'<div class="day l1"></div>'.repeat(5)}${'<div class="day l2"></div>'.repeat(5)}${'<div class="day l3"></div>'.repeat(4)}</div>
       <div class="flex gap-2"><button class="btn primary" data-a="demo">Load Demo Project</button><button class="btn" data-a="add">Add project</button></div>
     </section>`;
+  if (projects.length) {
+    $('#app').insertAdjacentHTML('afterbegin', `
+      <section class="grid gap-3 sm:grid-cols-2 items-end ${projects.length > 1 ? 'lg:col-span-2' : ''}">
+        <label>Search projects<input class="field" id="projectSearch" type="search" placeholder="Name, repo, description, goal, or stack" value="${esc(filterQuery)}"></label>
+        <label>Streak status<select class="field" id="projectStatus">
+          <option value="all" ${filterStatus === 'all' ? 'selected' : ''}>All projects</option>
+          <option value="safe" ${filterStatus === 'safe' ? 'selected' : ''}>Streak safe today</option>
+          <option value="at-risk" ${filterStatus === 'at-risk' ? 'selected' : ''}>Streak at risk</option>
+          <option value="reset" ${filterStatus === 'reset' ? 'selected' : ''}>Streak reset</option>
+          <option value="unsynced" ${filterStatus === 'unsynced' ? 'selected' : ''}>Not synced</option>
+        </select></label>
+        <p id="filterCount" class="text-sm text-slate-400 sm:col-span-2" role="status" aria-live="polite"></p>
+      </section>
+      <p id="filterEmpty" class="text-center text-slate-400 py-8 ${projects.length > 1 ? 'lg:col-span-2' : ''}" hidden>No projects match these filters.</p>`);
+  }
   document.querySelectorAll('article').forEach(a => $('.focus', a).value = typed[a.dataset.id] || '');
+  applyFilters();
 }
 
 /* Actions */
@@ -301,12 +341,17 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'file') { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; return; }
   if (e.target.id === 'show') { document.querySelectorAll('#settings .field').forEach(i => i.type = e.target.checked ? 'text' : 'password'); return; }
+  if (e.target.id === 'projectStatus') { filterStatus = e.target.value; applyFilters(); return; }
   const id = e.target.dataset.task;
   if (!id) return;
   const p = projects.find(x => x.id === e.target.closest('article').dataset.id);
   p.done = p.done.filter(d => d.id !== id);
   if (e.target.checked) p.done.push({ id, title: p.ai.tasks.find(t => t.id === id).title, at: new Date().toISOString() });
   save(); render();
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'projectSearch') { filterQuery = e.target.value; applyFilters(); }
 });
 
 $('#projectForm').addEventListener('submit', e => {

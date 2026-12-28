@@ -4,6 +4,7 @@ A browser-only dashboard for tracking daily commit streaks across GitHub project
 
 ## Features
 - Daily streak status and 14-day commit heatmap in your local time
+- Search projects by name, repository, description, goal, or tech stack and filter by streak status
 - Weekly commit totals and active days compared with the previous week
 - AI code review and small tasks (`gpt-4o-mini`)
 - JSON export and import
